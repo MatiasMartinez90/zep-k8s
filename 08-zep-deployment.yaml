@@ -1,0 +1,61 @@
+# ZEP Main Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zep-app
+  namespace: zep
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: zep
+      component: app
+  template:
+    metadata:
+      labels:
+        app: zep
+        component: app
+    spec:
+      containers:
+      - name: zep
+        image: ghcr.io/getzep/zep:latest
+        ports:
+        - containerPort: 8000
+        envFrom:
+        - configMapRef:
+            name: zep-config
+        env:
+        - name: ZEP_STORE_POSTGRES_DSN
+          valueFrom:
+            secretKeyRef:
+              name: zep-db-secret
+              key: ZEP_STORE_POSTGRES_DSN
+        - name: ZEP_OPENAI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: zep-secret
+              key: ZEP_OPENAI_API_KEY
+        - name: ZEP_AUTH_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: zep-secret
+              key: ZEP_AUTH_SECRET
+# resources:
+          # requests:
+          #   cpu: 50m
+          #   memory: 128Mi
+          # limits:
+          #   cpu: 200m
+          #   memory: 256Mi
+        volumeMounts:
+        - name: zep-config-file
+          mountPath: /app/config.yaml
+          subPath: config.yaml
+# tolerations:
+      # - key: "node-role.kubernetes.io/master"
+      #   operator: "Equal"
+      #   effect: "NoSchedule"
+      volumes:
+      - name: zep-config-file
+        configMap:
+          name: zep-config-file

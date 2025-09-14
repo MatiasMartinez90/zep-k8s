@@ -1,0 +1,72 @@
+name: Deploy ZEP to K8s
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+  ZEP_OPENAI_API_KEY: ${{ secrets.ZEP_OPENAI_API_KEY }}
+  ZEP_AUTH_SECRET: ${{ secrets.ZEP_AUTH_SECRET }}
+  ZEP_DB_PASSWORD: ${{ secrets.ZEP_DB_PASSWORD }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup kubectl
+      uses: azure/setup-kubectl@v3
+      with:
+        version: 'latest'
+
+    - name: Setup kubeconfig
+      run: |
+        mkdir -p ~/.kube
+        echo "${{ secrets.KUBE_CONFIG }}" | base64 -d > ~/.kube/config
+        chmod 600 ~/.kube/config
+
+    - name: Verify cluster connection
+      run: kubectl cluster-info
+
+    - name: Replace secrets in manifests
+      run: |
+        # Replace placeholders with actual values
+        sed -i "s/YOUR_OPENAI_API_KEY/$ZEP_OPENAI_API_KEY/g" 02-secrets.yaml
+        sed -i "s/YOUR_ZEP_AUTH_SECRET/$ZEP_AUTH_SECRET/g" 02-secrets.yaml
+        sed -i "s/YOUR_DB_PASSWORD/$ZEP_DB_PASSWORD/g" 02-secrets.yaml
+        sed -i "s/YOUR_DB_PASSWORD/$ZEP_DB_PASSWORD/g" 04-configmaps.yaml
+        sed -i "s/YOUR_DB_PASSWORD/$ZEP_DB_PASSWORD/g" 07-pgvector-deployment.yaml
+
+    - name: Deploy to K8s
+      run: |
+        echo "Deploying ZEP to Kubernetes..."
+        kubectl apply -f 01-namespace.yaml
+        kubectl apply -f 02-secrets.yaml
+        kubectl apply -f 04-configmaps.yaml
+        kubectl apply -f 06-zep-pvc.yaml
+        kubectl apply -f 07-pgvector-deployment.yaml
+        kubectl apply -f 09-zep-nlp-deployment.yaml
+        kubectl apply -f 08-zep-deployment.yaml
+        kubectl apply -f 10-zep-services.yaml
+        kubectl apply -f 11-zep-ingress.yaml
+
+    - name: Wait for deployment
+      run: |
+        echo "Waiting for deployments to be ready..."
+        kubectl wait --for=condition=available --timeout=300s deployment/pgvector -n zep
+        kubectl wait --for=condition=available --timeout=300s deployment/zep-nlp -n zep
+        kubectl wait --for=condition=available --timeout=300s deployment/zep-app -n zep
+
+    - name: Check deployment status
+      run: |
+        echo "Deployment status:"
+        kubectl get pods -n zep
+        kubectl get svc -n zep
+        kubectl get ingress -n zep

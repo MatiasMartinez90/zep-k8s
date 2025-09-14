@@ -1,0 +1,25 @@
+# Endpoint para acceder al PostgreSQL/pgvector en Docker Swarm
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: pgvector-external
+  namespace: zep
+subsets:
+- addresses:
+  - ip: "10.0.1.24"  # IP del contenedor pgvector según Portainer
+  ports:
+  - port: 5432
+    protocol: TCP
+
+---
+# Service para el endpoint externo
+apiVersion: v1
+kind: Service
+metadata:
+  name: pgvector-external
+  namespace: zep
+spec:
+  ports:
+  - port: 5432
+    targetPort: 5432
+    protocol: TCP

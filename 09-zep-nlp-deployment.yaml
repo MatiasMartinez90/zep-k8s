@@ -1,0 +1,34 @@
+# ZEP NLP Server Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zep-nlp
+  namespace: zep
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: zep
+      component: nlp
+  template:
+    metadata:
+      labels:
+        app: zep
+        component: nlp
+    spec:
+      containers:
+      - name: zep-nlp
+        image: ghcr.io/getzep/zep-nlp-server:latest
+        ports:
+        - containerPort: 5557
+        resources:
+          requests:
+            cpu: 200m
+            memory: 512Mi
+          limits:
+            cpu: 500m
+            memory: 1Gi
+      tolerations:
+      - key: "node-role.kubernetes.io/master"
+        operator: "Equal"
+        effect: "NoSchedule"

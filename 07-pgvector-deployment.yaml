@@ -1,0 +1,74 @@
+# PostgreSQL con pgvector para ZEP
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pgvector
+  namespace: zep
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pgvector
+  template:
+    metadata:
+      labels:
+        app: pgvector
+    spec:
+      containers:
+      - name: pgvector
+        image: pgvector/pgvector:pg16
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRES_DB
+          value: "zep"
+        - name: POSTGRES_USER
+          value: "postgres"
+        - name: POSTGRES_PASSWORD
+          value: "YOUR_DB_PASSWORD"
+        - name: PGDATA
+          value: "/var/lib/postgresql/data/pgdata"
+        volumeMounts:
+        - name: pgvector-data
+          mountPath: /var/lib/postgresql/data
+# resources:
+          # requests:
+          #   cpu: 100m
+          #   memory: 256Mi
+          # limits:
+          #   cpu: 500m
+          #   memory: 512Mi
+      volumes:
+      - name: pgvector-data
+        persistentVolumeClaim:
+          claimName: pgvector-pvc
+
+---
+# PVC para PostgreSQL
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pgvector-pvc
+  namespace: zep
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+  storageClassName: nfs-dynamic
+
+---
+# Service para PostgreSQL
+apiVersion: v1
+kind: Service
+metadata:
+  name: pgvector
+  namespace: zep
+spec:
+  selector:
+    app: pgvector
+  ports:
+  - port: 5432
+    targetPort: 5432
+  type: ClusterIP

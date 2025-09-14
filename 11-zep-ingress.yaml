@@ -1,0 +1,26 @@
+# ZEP Ingress (para Traefik)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: zep-ingress
+  namespace: zep
+  annotations:
+    kubernetes.io/ingress.class: traefik
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+spec:
+  rules:
+  - host: devzep.cloud-it.com.ar
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: zep-app
+            port:
+              number: 8000
+  tls:
+  - hosts:
+    - devzep.cloud-it.com.ar
+    secretName: zep-tls

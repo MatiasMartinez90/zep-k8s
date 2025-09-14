@@ -1,0 +1,54 @@
+# ConfigMap para las configuraciones de ZEP
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: zep-config
+  namespace: zep
+data:
+  ZEP_STORE_TYPE: "postgres"
+  ZEP_NLP_SERVER_URL: "http://zep-nlp:5557"
+  ZEP_LOG_LEVEL: "debug"
+  ZEP_PORT: "8000"
+  ZEP_HOST: "0.0.0.0"
+  ZEP_WEB_ENABLED: "true"
+  ZEP_EXTRACTORS_DOCUMENTS_EMBEDDINGS_DIMENSIONS: "1536"
+  ZEP_EXTRACTORS_DOCUMENTS_EMBEDDINGS_SERVICE: "openai"
+  ZEP_EXTRACTORS_MESSAGES_EMBEDDINGS_DIMENSIONS: "1536"
+  ZEP_EXTRACTORS_MESSAGES_EMBEDDINGS_SERVICE: "openai"
+  ZEP_EXTRACTORS_MESSAGES_SUMMARIZER_EMBEDDINGS_DIMENSIONS: "1536"
+  ZEP_EXTRACTORS_MESSAGES_SUMMARIZER_EMBEDDINGS_SERVICE: "openai"
+
+---
+# ConfigMap para el archivo de configuración config.yaml de ZEP
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: zep-config-file
+  namespace: zep
+data:
+  config.yaml: |
+    # ZEP Configuration
+    log_level: debug
+    server:
+      host: "0.0.0.0"
+      port: 8000
+      web_enabled: true
+    store:
+      type: postgres
+      postgres:
+        dsn: "postgres://postgres:YOUR_DB_PASSWORD@pgvector.zep.svc.cluster.local:5432/zep?sslmode=disable"
+    nlp:
+      server_url: http://zep-nlp:5557
+    extractors:
+      documents:
+        embeddings:
+          service: openai
+          dimensions: 1536
+      messages:
+        embeddings:
+          service: openai
+          dimensions: 1536
+        summarizer:
+          embeddings:
+            service: openai
+            dimensions: 1536

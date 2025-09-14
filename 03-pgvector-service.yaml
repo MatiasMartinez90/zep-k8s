@@ -1,0 +1,12 @@
+# Service para acceder al PostgreSQL/pgvector que está en Docker Swarm
+apiVersion: v1
+kind: Service
+metadata:
+  name: pgvector-service
+  namespace: zep
+spec:
+  type: ExternalName
+  externalName: pgvector_pgvector
+  ports:
+  - port: 5432
+    targetPort: 5432

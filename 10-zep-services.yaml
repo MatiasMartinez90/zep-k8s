@@ -1,0 +1,30 @@
+# ZEP App Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: zep-app
+  namespace: zep
+spec:
+  selector:
+    app: zep
+    component: app
+  ports:
+  - port: 8000
+    targetPort: 8000
+  type: ClusterIP
+
+---
+# ZEP NLP Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: zep-nlp
+  namespace: zep
+spec:
+  selector:
+    app: zep
+    component: nlp
+  ports:
+  - port: 5557
+    targetPort: 5557
+  type: ClusterIP
